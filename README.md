@@ -32,8 +32,10 @@ In Claude Code, type:
 
 To get a newer version later: `/plugin marketplace update mindprobe-upload`.
 
-Needs `bash`, `curl` and `shasum`, which macOS and Linux already have. On
-Windows, use Git Bash or WSL.
+Needs `bash`, `curl` and `shasum` or `sha1sum`, which macOS and Linux already
+have. On Windows, run the upload command in Git Bash (installed with Git for
+Windows, which Claude Code needs anyway) or WSL. Tested on macOS; Windows
+testing is under way.
 
 ## Your API token
 

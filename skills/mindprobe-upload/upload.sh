@@ -20,6 +20,9 @@
 #
 # Add --yes to "changed" or "all" to skip the "Upload these files?" question.
 #
+# Needs bash, curl and shasum or sha1sum (macOS and Linux have them; on
+# Windows, use Git Bash or WSL).
+#
 # Uploading needs your API token (MindProbe: your name at the top right >
 # API tokens). Set it in your own terminal, never in a file and never in a
 # chat:
@@ -102,6 +105,19 @@ is_ignored() {
   return 1
 }
 
+# The command that makes a file's fingerprint (SHA-1). macOS and most Linux
+# have shasum; Git Bash on Windows may only have sha1sum. Both print
+# "fingerprint  path", so the record looks the same either way.
+if command -v shasum >/dev/null 2>&1; then
+  SHA1_COMMAND="shasum -a 1"
+elif command -v sha1sum >/dev/null 2>&1; then
+  SHA1_COMMAND="sha1sum"
+else
+  echo "Can't find shasum or sha1sum, which this script needs to tell which files changed."
+  echo "On Windows, run it in Git Bash or WSL."
+  exit 1
+fi
+
 # Every study file, one path per line, without hidden or ignored files.
 study_files() {
   find . -type f ! -path '*/.*' | sed 's|^\./||' | sort | while IFS= read -r path; do
@@ -111,7 +127,7 @@ study_files() {
 
 # "fingerprint  path" for each path given on standard input.
 fingerprints() {
-  tr '\n' '\0' | xargs -0 shasum -a 1 2>/dev/null
+  tr '\n' '\0' | xargs -0 $SHA1_COMMAND 2>/dev/null
 }
 
 # Compares the study files with the record. Prints "new<TAB>path",
@@ -135,7 +151,7 @@ compare_with_record() {
 # earlier line for it.
 remember_uploaded() {
   local line
-  line=$(shasum -a 1 "$1")
+  line=$($SHA1_COMMAND "$1")
   awk -v path="$1" 'substr($0, 43) != path' "$RECORD" > "$RECORD.new"
   printf '%s\n' "$line" >> "$RECORD.new"
   mv "$RECORD.new" "$RECORD"
