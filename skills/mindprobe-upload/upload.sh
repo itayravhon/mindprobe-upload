@@ -28,6 +28,11 @@
 # chat:
 #   export JATOS_TOKEN='paste-your-token-here'
 #
+# On Windows in PowerShell, set the token and run the script through Git
+# Bash like this (from the study's assets folder):
+#   $env:JATOS_TOKEN = 'paste-your-token-here'
+#   & 'C:\Program Files\Git\bin\bash.exe' 'C:\full\path\to\upload.sh' changed
+#
 # What the script remembers is in .mindprobe_upload/uploaded.txt: one line
 # per file with a fingerprint of the file's contents (its SHA-1) and its path.
 # A file counts as changed when its fingerprint differs from that line.
@@ -40,6 +45,12 @@ SETTINGS_DIR=".mindprobe_upload"
 SETTINGS="$SETTINGS_DIR/settings.txt"
 RECORD="$SETTINGS_DIR/uploaded.txt"
 REPLY_FILE="${TMPDIR:-/tmp}/mindprobe_upload_reply.txt"
+CURL_ERROR_FILE="${TMPDIR:-/tmp}/mindprobe_upload_curl_error.txt"
+
+# In Git Bash on Windows, curl is a Windows program: it can't open a file
+# whose name has letters outside the computer's Windows code page (Hebrew,
+# for example), and the user's terminal may be PowerShell.
+case "$(uname -s)" in MINGW*|MSYS*) ON_WINDOWS=1 ;; *) ON_WINDOWS=0 ;; esac
 
 # ---------------------------------------------------------------- settings
 
@@ -173,35 +184,83 @@ check_study_file() {
 
 # ---------------------------------------------------------------- uploading
 
+# What the server answered to the last request, or, if no answer came (curl
+# reports that as HTTP 000), curl's own error message.
+reply_text() {
+  if [ -s "$REPLY_FILE" ]; then
+    head -c 300 "$REPLY_FILE"
+  else
+    head -c 300 "$CURL_ERROR_FILE"
+  fi | tr '\r\n' '  '
+}
+
 check_server() {
   if [ -z "$JATOS_TOKEN" ]; then
     echo "JATOS_TOKEN is not set. In this terminal, run:"
     echo "  export JATOS_TOKEN='paste-your-token-here'"
+    if [ "$ON_WINDOWS" = "1" ]; then
+      echo "or, if this terminal is PowerShell:"
+      echo "  \$env:JATOS_TOKEN = 'paste-your-token-here'"
+    fi
     echo "(MindProbe: your name at the top right > API tokens.)"
     exit 1
   fi
   local code
-  code=$(curl --silent --output "$REPLY_FILE" --write-out "%{http_code}" \
+  # Emptied first, so that a request with no answer doesn't show an old one.
+  : > "$REPLY_FILE"
+  code=$(curl --silent --show-error --output "$REPLY_FILE" --write-out "%{http_code}" \
     --header "Authorization: Bearer $JATOS_TOKEN" \
-    "$SERVER/jatos/api/v1/studies/$STUDY_ID/assets/structure")
+    "$SERVER/jatos/api/v1/studies/$STUDY_ID/assets/structure" 2> "$CURL_ERROR_FILE")
+  if [ "$code" = "000" ]; then
+    echo "No answer from $SERVER: $(reply_text)"
+    echo "Check the server= line in $SETTINGS and the internet connection."
+    exit 1
+  fi
   if [ "$code" != "200" ]; then
     echo "The server refused (HTTP $code) when asked about study $STUDY_ID on $SERVER."
-    echo "Its reply: $(head -c 300 "$REPLY_FILE")"
+    echo "Its reply: $(reply_text)"
     echo "Check the token and the study_id in $SETTINGS."
     exit 1
   fi
+}
+
+# The path as it goes in the address: every byte except letters, digits and
+# - . _ ~ / is written as %XX. That way spaces, #, %, + and non-English
+# letters (as UTF-8) reach the server as they are in the file's name. The
+# server names the file after this path, not after the name in the upload.
+url_encode() {
+  local byte char out=""
+  for byte in $(printf '%s' "$1" | od -An -v -tx1); do
+    case "$byte" in
+      2[def]|3[0-9]|4[1-9a-f]|5[0-9af]|6[1-9a-f]|7[0-9ae])
+        printf -v char "\\x$byte"; out="$out$char" ;;
+      *) out="$out%$byte" ;;
+    esac
+  done
+  printf '%s' "$out"
 }
 
 # Sends one file. Up to 3 tries. The server answers 201 for a new file and
 # 200 for a replaced one.
 upload_one() {
   local path="$1" url_path code try
-  url_path=$(printf '%s' "$path" | sed 's/ /%20/g')
+  local form="studyAssetsFile=@\"$path\"" input=/dev/null
+  url_path=$(url_encode "$path")
+  if [ "$ON_WINDOWS" = "1" ]; then
+    # A name with non-English letters (their bytes are %80 and up): curl on
+    # Windows may be unable to open it by name, so bash opens it and curl
+    # reads it from there.
+    case "$url_path" in
+      *%[89a-f]*) form="studyAssetsFile=@-;filename=file"; input="$path" ;;
+    esac
+  fi
   for try in 1 2 3; do
-    code=$(curl --silent --output "$REPLY_FILE" --write-out "%{http_code}" \
+    : > "$REPLY_FILE"
+    code=$(curl --silent --show-error --output "$REPLY_FILE" --write-out "%{http_code}" \
       --header "Authorization: Bearer $JATOS_TOKEN" \
-      --form "studyAssetsFile=@\"$path\"" \
-      "$SERVER/jatos/api/v1/studies/$STUDY_ID/assets/$url_path")
+      --form "$form" \
+      "$SERVER/jatos/api/v1/studies/$STUDY_ID/assets/$url_path" \
+      < "$input" 2> "$CURL_ERROR_FILE")
     if [ "$code" = "200" ] || [ "$code" = "201" ]; then
       remember_uploaded "$path"
       echo "  uploaded"
@@ -211,7 +270,11 @@ upload_one() {
       echo "  too large for the server (HTTP 413)"
       return 1
     fi
-    echo "  try $try failed (HTTP $code): $(head -c 200 "$REPLY_FILE")"
+    if [ "$code" = "000" ]; then
+      echo "  try $try failed, no answer from the server: $(reply_text)"
+    else
+      echo "  try $try failed (HTTP $code): $(reply_text)"
+    fi
     sleep 3
   done
   return 1

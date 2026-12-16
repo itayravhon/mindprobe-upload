@@ -33,9 +33,9 @@ In Claude Code, type:
 To get a newer version later: `/plugin marketplace update mindprobe-upload`.
 
 Needs `bash`, `curl` and `shasum` or `sha1sum`, which macOS and Linux already
-have. On Windows, run the upload command in Git Bash (installed with Git for
-Windows, which Claude Code needs anyway) or WSL. Tested on macOS; Windows
-testing is under way.
+have. On Windows it runs in Git Bash (installed with Git for Windows, which
+Claude Code needs anyway); see "On Windows" below. Tested on macOS, and on
+Windows 11 in Git Bash against a local test server.
 
 ## Your API token
 
@@ -45,6 +45,12 @@ upload:
 
 ```bash
 export JATOS_TOKEN='paste-your-token-here'
+```
+
+In PowerShell on Windows, it is this instead:
+
+```powershell
+$env:JATOS_TOKEN = 'paste-your-token-here'
 ```
 
 Keep the token to yourself: never put it in a file, a repository or a chat with
@@ -70,6 +76,17 @@ Claude gives you its full path.
 | `upload.sh forget FILE ...` | Makes `changed` send these files again |
 
 The study ID is the number on the study's page on MindProbe, not its name.
+
+**On Windows**, the script runs in Git Bash. From PowerShell, start it
+through Git Bash with the full paths, from the study's assets folder:
+
+```powershell
+& 'C:\Program Files\Git\bin\bash.exe' 'C:\full\path\to\upload.sh' changed
+```
+
+Use the `bin\bash.exe` in Git's folder, not `usr\bin\bash.exe`, which
+doesn't find the tools the script needs. File names with non-English letters
+(Hebrew, accents) upload under their correct names.
 
 **What to commit to the study's repository:** `.mindprobe_upload/settings.txt`,
 yes. `.mindprobe_upload/uploaded.txt` is this computer's own record, so add it
@@ -100,9 +117,9 @@ JATOS website.
 ## Using it without Claude Code
 
 Download `skills/mindprobe-upload/upload.sh`, make it executable
-(`chmod +x upload.sh`), and run it from the study's assets folder as above. Run
-it with no arguments, or read the top of the file, for the full list of
-commands.
+(`chmod +x upload.sh`), and run it from the study's assets folder as above.
+The top of the file lists all the commands; run with no arguments, it does
+the same as `status`.
 
 ## Licence
 

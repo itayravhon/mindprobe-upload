@@ -1,6 +1,6 @@
 {
   "name": "mindprobe-upload",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Upload a JATOS study's new and changed files to MindProbe (jatos.mindprobe.eu) or any JATOS server, file by file through the JATOS API.",
   "author": {
     "name": "itayravhon"

@@ -19,12 +19,14 @@ files) and keeps its settings and memory in `.mindprobe_upload/` there:
   whose contents differ from its fingerprint counts as changed. It describes
   what the server has, from this computer's point of view.
 
-Run the script with no arguments to see its commands, or read its header.
+The script's commands are listed in the header at the top of the file. Run
+with no arguments, it does the same as `status`.
 
 ## Rules
 
 - **The API token is the user's secret.** Uploading needs `JATOS_TOKEN`, which
-  the user sets in their own terminal (`export JATOS_TOKEN='...'`; MindProbe:
+  the user sets in their own terminal (`export JATOS_TOKEN='...'`, or in
+  PowerShell `$env:JATOS_TOKEN = '...'`; MindProbe:
   their name at the top right > API tokens). Never ask for it, never write it
   in a file or a command you run, never repeat it. If the user pastes it into
   the chat, tell them to revoke it on the server and create a new one.
@@ -49,8 +51,33 @@ Run the script with no arguments to see its commands, or read its header.
   repository: pull first, and check `git status` for unfinished work). If
   `upload.sh status` lists files the user didn't change, that is a sign their
   copy differs from what someone else uploaded: stop and ask.
-- The script needs `bash`, `curl` and `shasum` (macOS and Linux have them).
-  On Windows, run it in Git Bash or WSL.
+- The script needs `bash`, `curl` and `shasum` or `sha1sum` (macOS and Linux
+  have them). On Windows, see the next section.
+
+## On Windows
+
+The script runs in Git Bash (it comes with Git for Windows). Your own Bash
+tool on Windows is Git Bash, so you run `status`, `setup`, `mark-uploaded`
+and `forget` as on any other computer.
+
+The user's terminal, though, is usually PowerShell. There `export` doesn't
+work, and plain `bash` is often missing or is a different program (WSL's).
+So wherever this skill says to give the user a command, give these instead,
+each in its own fenced `powershell` block, to run from the assets folder:
+
+- the token (the user fills it in; you never do):
+  `$env:JATOS_TOKEN = 'paste-your-token-here'`
+- the upload:
+  `& 'C:\Program Files\Git\bin\bash.exe' '<full path to upload.sh>' changed`
+
+Before giving the second command, check that Git Bash is where it says:
+in PowerShell, `(Get-Command git).Source` shows Git's folder (it ends in
+`Git\cmd\git.exe`), and Git Bash is `bin\bash.exe` in that same `Git`
+folder. Don't use `usr\bin\bash.exe`: started from PowerShell it uses
+Windows's own `find` and `curl` and the script fails.
+
+File names with non-English letters (Hebrew, accents) upload correctly on
+Windows too. Line endings in `settings.txt` don't matter.
 
 ## Uploading changes (the usual case)
 
@@ -66,11 +93,13 @@ Run the script with no arguments to see its commands, or read its header.
    about anything that isn't done rather than doing it silently.
 4. Give the user the command to run in their own terminal, from the assets
    folder, as one fenced bash block:
-   `<full path to upload.sh> changed`, with the real path filled in.
+   `<full path to upload.sh> changed`, with the real path filled in (on
+   Windows, the PowerShell form from "On Windows" above).
    It shows the list and asks before sending. If the token isn't set in that
    terminal, it says how to set it.
 5. Afterwards, read the output if you can (for example from the app's
-   terminal panel) or ask the user to paste it **without** the export line.
+   terminal panel) or ask the user to paste it **without** the line that
+   sets the token.
    "Done: all N files uploaded." is success; otherwise the failed files are
    listed, and running the same command again retries only those. Then run
    `upload.sh status` again: it should say nothing is left.
@@ -110,6 +139,9 @@ safe but slow for large media.
   its number in `settings.txt`.
 - **401/403:** the token is wrong, expired or revoked, or the user's account
   is not a member of the study.
+- **"No answer from the server":** the request never got a reply; the text
+  after it is curl's own error (no connection, wrong server name, a file
+  that couldn't be read).
 - **The study on the server looks old after an upload:** the browser may
   have cached the page; reload it with the cache cleared, or start a new
   study run.
