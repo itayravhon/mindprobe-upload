@@ -4,13 +4,16 @@ Upload a [JATOS](https://www.jatos.org) study's files to
 [MindProbe](https://jatos.mindprobe.eu) (or any JATOS server), sending only the
 files that are new or changed since your last upload.
 
-Why: the JATOS website has no button for replacing a single file of a study,
-and on MindProbe you can't reach the server's folders. The only ways to update
-a study there are re-importing the whole study (which fails for large studies
-with "413 Request Entity Too Large", and deletes videos and other files you
-uploaded separately) or the JATOS API, one file per request. This plugin uses
-the API, and works out for you which files need sending by remembering what it
-has already uploaded.
+Why: MindProbe won't import a large study at all ("413 Request Entity Too
+Large"), so a study with videos can't go up in one piece. And once a study is
+there, the JATOS website has no button for replacing a single file, and you
+can't reach the server's folders. Importing the study again would replace the
+whole assets folder, deleting the videos and other files uploaded separately.
+What remains is the JATOS API, one file per request.
+
+So: import a small copy of the study without the videos, then upload the
+videos and every later change with this plugin. It uses the API, and works out
+for you which files need sending by remembering what it has already uploaded.
 
 It comes as a Claude Code plugin, so you can just ask Claude "upload my changes
 to MindProbe". The script also works on its own in a terminal.
@@ -76,10 +79,12 @@ JATOS website.
 
 ## Rules worth knowing
 
-- **Never re-import a .jzip to update a study that is already on the server.**
-  An import replaces the whole assets folder and deletes the files uploaded
-  with this script. Importing is only for creating a study the first time (for
-  a large study, import a copy without the videos, then upload them with this).
+- **Large studies can't be imported.** Import a copy without the videos (and
+  without `.git`), then upload the videos with this.
+- **Never import a .jzip again to update a study that is already on the
+  server.** An import replaces the whole assets folder and deletes the files
+  uploaded with this script. Importing is only for creating a study the first
+  time.
 - **Several people uploading to one study:** each computer remembers only what
   *it* uploaded. If your copy of the study is out of date, `changed` could send
   an older file over a newer one. Pull the latest version before uploading, and
