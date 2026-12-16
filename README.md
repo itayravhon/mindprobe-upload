@@ -1,0 +1,99 @@
+# mindprobe-upload
+
+Upload a [JATOS](https://www.jatos.org) study's files to
+[MindProbe](https://jatos.mindprobe.eu) (or any JATOS server), sending only the
+files that are new or changed since your last upload.
+
+Why: MindProbe refuses to import large studies ("413 Request Entity Too
+Large"), and re-importing a study to update it deletes the videos and other
+files you uploaded separately. This uploads files one by one through the JATOS
+API instead, and remembers what it has already sent.
+
+It comes as a Claude Code plugin, so you can just ask Claude "upload my changes
+to MindProbe". The script also works on its own in a terminal.
+
+## Install (Claude Code)
+
+In Claude Code, type:
+
+```
+/plugin marketplace add itayravhon/mindprobe-upload
+```
+
+```
+/plugin install mindprobe-upload@mindprobe-upload
+```
+
+To get a newer version later: `/plugin marketplace update mindprobe-upload`.
+
+Needs `bash`, `curl` and `shasum`, which macOS and Linux already have. On
+Windows, use Git Bash or WSL.
+
+## Your API token
+
+Uploading needs a JATOS API token. On MindProbe: click your name at the top
+right > **API tokens** > create one. Then, in the terminal where you will
+upload:
+
+```bash
+export JATOS_TOKEN='paste-your-token-here'
+```
+
+Keep the token to yourself: never put it in a file, a repository or a chat with
+Claude. Claude is told never to ask for it, so **you run the upload command
+yourself**; Claude prepares everything and tells you what to run. If a token
+leaks, delete it on MindProbe and make a new one.
+
+## Use
+
+Everything runs from the study's **assets folder** (the folder with the study's
+HTML files). `upload.sh` below is the script in
+`skills/mindprobe-upload/` of this repository; when you use it through Claude,
+Claude gives you its full path.
+
+| Command | What it does |
+| --- | --- |
+| `upload.sh setup STUDY_ID` | First time in a study folder: creates `.mindprobe_upload/settings.txt` (server, study ID, files never to upload) |
+| `upload.sh status` | Lists new and changed files. Uploads nothing, needs no token |
+| `upload.sh changed` | Shows the list, asks, then uploads those files |
+| `upload.sh FILE ...` | Uploads just these files |
+| `upload.sh all` | Uploads every study file again (safe, but slow with videos) |
+| `upload.sh mark-uploaded [FILE ...]` | Notes files as already on the server without sending them |
+| `upload.sh forget FILE ...` | Makes `changed` send these files again |
+
+The study ID is the number on the study's page on MindProbe, not its name.
+
+**What to commit to the study's repository:** `.mindprobe_upload/settings.txt`,
+yes. `.mindprobe_upload/uploaded.txt` is this computer's own record, so add it
+to `.gitignore`.
+
+**Adding a new HTML page** to a study: uploading puts the file on the server,
+but you still have to add the component to the study's component list in the
+JATOS website.
+
+## Rules worth knowing
+
+- **Never re-import a .jzip to update a study that is already on the server.**
+  An import replaces the whole assets folder and deletes the files uploaded
+  with this script. Importing is only for creating a study the first time (for
+  a large study, import a copy without the videos, then upload them with this).
+- **Several people uploading to one study:** each computer remembers only what
+  *it* uploaded. If your copy of the study is out of date, `changed` could send
+  an older file over a newer one. Pull the latest version before uploading, and
+  if `status` lists files you didn't change, stop and check.
+- MindProbe's JATOS is at `https://jatos.mindprobe.eu` (not `www.`).
+- `201` (new file) and `200` (replaced file) both mean success. `413` means the
+  file is too large for the server. `401`/`403`: the token is wrong or expired,
+  or you are not a member of the study. `404` on every file: wrong server
+  address or study ID.
+
+## Using it without Claude Code
+
+Download `skills/mindprobe-upload/upload.sh`, make it executable
+(`chmod +x upload.sh`), and run it from the study's assets folder as above. Run
+it with no arguments, or read the top of the file, for the full list of
+commands.
+
+## Licence
+
+MIT, see `LICENSE`.

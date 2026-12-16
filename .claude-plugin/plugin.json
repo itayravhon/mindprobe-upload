@@ -1,0 +1,8 @@
+{
+  "name": "mindprobe-upload",
+  "version": "1.0.0",
+  "description": "Upload a JATOS study's new and changed files to MindProbe (jatos.mindprobe.eu) or any JATOS server, file by file through the JATOS API.",
+  "author": { "name": "itayravhon" },
+  "license": "MIT",
+  "keywords": ["jatos", "mindprobe", "upload", "online experiments"]
+}

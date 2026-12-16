@@ -1,0 +1,11 @@
+{
+  "name": "mindprobe-upload",
+  "owner": { "name": "itayravhon" },
+  "plugins": [
+    {
+      "name": "mindprobe-upload",
+      "source": "./",
+      "description": "Upload a JATOS study's new and changed files to MindProbe or any JATOS server."
+    }
+  ]
+}
