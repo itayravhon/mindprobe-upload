@@ -4,10 +4,13 @@ Upload a [JATOS](https://www.jatos.org) study's files to
 [MindProbe](https://jatos.mindprobe.eu) (or any JATOS server), sending only the
 files that are new or changed since your last upload.
 
-Why: MindProbe refuses to import large studies ("413 Request Entity Too
-Large"), and re-importing a study to update it deletes the videos and other
-files you uploaded separately. This uploads files one by one through the JATOS
-API instead, and remembers what it has already sent.
+Why: the JATOS website has no button for replacing a single file of a study,
+and on MindProbe you can't reach the server's folders. The only ways to update
+a study there are re-importing the whole study (which fails for large studies
+with "413 Request Entity Too Large", and deletes videos and other files you
+uploaded separately) or the JATOS API, one file per request. This plugin uses
+the API, and works out for you which files need sending by remembering what it
+has already uploaded.
 
 It comes as a Claude Code plugin, so you can just ask Claude "upload my changes
 to MindProbe". The script also works on its own in a terminal.
